@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# macOS
+.DS_Store
+
+# Data dan model sintetis dari tools/buat_demo.py
+demo/
+
+# Berkas sementara dari web/tests/run_tests.sh bila diarahkan ke dalam proyek
+pm25_web_test/

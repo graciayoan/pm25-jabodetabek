@@ -1,0 +1,8 @@
+streamlit>=1.36
+pandas>=2.0
+numpy>=1.26
+matplotlib>=3.8
+joblib>=1.3
+# Versi scikit-learn HARUS sama dengan yang dipakai saat melatih di notebook
+# (cek dengan: import sklearn; print(sklearn.__version__)), lalu kunci di sini, misalnya:
+scikit-learn>=1.4

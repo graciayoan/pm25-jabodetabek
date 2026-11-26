@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Status PM2.5 Jabodetabek: hasil model SVM per kabupaten/kota</title>
+<meta name="description" content="Status bahaya PM2.5 harian 13 kabupaten/kota Jabodetabek dan prediksi model SVM kernel RBF.">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Lewati ke isi</a>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><strong>Status PM2.5 Jabodetabek</strong><span id="period">Model SVM kernel RBF per kabupaten/kota</span></div>
+    <nav class="nav" aria-label="Bagian halaman">
+      <a href="#peta">Peta</a><a href="#peringkat">Peringkat</a><a href="#wilayah">Wilayah</a><a href="#tren">Tren</a><a href="#model">Model</a><a href="#data">Data</a>
+    </nav>
+    <details class="navmenu">
+      <summary>Menu bagian</summary>
+      <nav class="navlist" aria-label="Bagian halaman (ponsel)">
+        <a href="#peta">Peta</a><a href="#peringkat">Peringkat</a><a href="#wilayah">Wilayah</a><a href="#tren">Tren</a><a href="#model">Model</a><a href="#data">Data</a>
+      </nav>
+    </details>
+  </div>
+</header>
+
+<div class="controls" role="region" aria-label="Pilihan tanggal dan model">
+  <div class="wrap">
+    <div class="cgroup">
+      <span class="lbl" id="lbl-date">Tanggal</span>
+      <div class="datebox">
+        <button type="button" id="prev" aria-label="Hari sebelumnya"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <input type="date" id="date" aria-labelledby="lbl-date">
+        <button type="button" id="next" aria-label="Hari berikutnya"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </div>
+    </div>
+    <div class="cgroup" role="radiogroup" aria-labelledby="lbl-model">
+      <span class="lbl" id="lbl-model">Model</span><span class="mob small" aria-hidden="true">Model</span>
+      <div class="seg">
+        <input type="radio" name="model" id="mB" value="B" checked><label for="mB">B<span class="long">: + PM2.5 kemarin</span></label>
+        <input type="radio" name="model" id="mA" value="A"><label for="mA">A<span class="long">: satelit + cuaca</span></label>
+      </div>
+    </div>
+    <p class="note-train" id="note-train">Tanggal ini termasuk periode latih model, jadi prediksinya lebih tepat daripada kenyataan. Penilaian model memakai 1 Juli 2025 dan sesudahnya.</p>
+  </div>
+</div>
+
+<main id="main">
+  <noscript><div class="wrap"><div class="panel state"><strong>JavaScript dimatikan</strong>Peta, tabel, dan grafik di halaman ini dibuat dengan JavaScript. Nyalakan JavaScript di peramban lalu muat ulang halaman.</div></div></noscript>
+  <div class="wrap" id="app-error" hidden></div>
+
+  <section id="peta" aria-labelledby="h-peta">
+    <div class="wrap">
+      <div class="sec-head"><h1 id="h-peta" class="sr-only">Peta status PM2.5</h1></div>
+      <div class="hero">
+        <div class="panel mapbox">
+          <div class="seg" role="radiogroup" aria-label="Warna peta" style="margin:4px 4px 8px">
+            <input type="radio" name="mapv" id="mvA" value="aktual" checked><label for="mvA">Status aktual</label>
+            <input type="radio" name="mapv" id="mvP" value="prediksi"><label for="mvP">Probabilitas model</label>
+          </div>
+          <div id="map"><div class="state">Menyiapkan peta</div></div>
+          <div class="legend" id="map-legend"></div>
+        </div>
+        <div class="panel summary" id="summary"><div class="state">Menyiapkan ringkasan</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="peringkat" aria-labelledby="h-rank">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="h-rank">Peringkat wilayah</h2>
+        <p>Diurutkan dari PM2.5 tertinggi. Klik judul kolom untuk mengurutkan ulang, atau nama wilayah untuk membuka rinciannya.</p>
+      </div>
+      <div class="panel tscroll" id="rank"><div class="state">Menyiapkan tabel</div></div>
+    </div>
+  </section>
+
+  <section id="wilayah" aria-labelledby="h-city">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="h-city">Rincian wilayah</h2>
+        <p>Kondisi satu wilayah pada tanggal terpilih, cuaca yang menyertainya, dan riwayat 60 hari ke belakang.</p>
+      </div>
+      <div class="detail">
+        <div class="stack">
+          <div id="statusblock"></div>
+          <div class="panel pad" id="calendar"></div>
+        </div>
+        <div class="stack">
+          <div id="weather"></div>
+          <div class="panel pad">
+            <p class="ctitle" id="hist-title">PM2.5 harian, 60 hari terakhir</p>
+            <p class="cfind" id="hist-find"></p>
+            <div class="chart" id="hist"></div>
+          </div>
+          <div class="panel tscroll" id="sat"></div>
+          <div class="panel advice" id="advice"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tren" aria-labelledby="h-tren">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="h-tren">Kapan dan di mana paling sering Bahaya</h2>
+        <p>Seluruh periode data, dari PM2.5 acuan (CAMS). Bagian ini tidak bergantung pada model.</p>
+      </div>
+      <div class="stack">
+        <div class="panel pad">
+          <p class="ctitle">Persentase hari Bahaya per wilayah per bulan</p>
+          <p class="cfind" id="hm-find"></p>
+          <div class="tscroll" id="heat"></div>
+        </div>
+        <div class="panel pad">
+          <p class="ctitle">Setiap hari, setiap wilayah</p>
+          <p class="cfind">Satu garis tipis per hari. Arahkan kursor untuk melihat nilainya, klik untuk membuka tanggal dan wilayah itu.</p>
+          <div class="seg" role="radiogroup" aria-label="Warna kalender harian" style="margin-bottom:10px">
+            <input type="radio" name="dayv" id="dvA" value="aktual" checked><label for="dvA">Status aktual</label>
+            <input type="radio" name="dayv" id="dvP" value="prediksi"><label for="dvP">Probabilitas model</label>
+          </div>
+          <div class="chart" id="daily"></div>
+        </div>
+        <div class="panel pad">
+          <p class="ctitle">Rata-rata PM2.5 bulanan Jabodetabek</p>
+          <p class="cfind" id="month-find"></p>
+          <div class="chart" id="monthly"></div>
+        </div>
+        <div>
+          <p class="ctitle">Cuaca yang menyertai hari Bahaya</p>
+          <p class="cfind" id="bins-find"></p>
+          <div class="grid3" id="bins"></div>
+        </div>
+        <div class="panel tscroll" id="regionsum"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="model" aria-labelledby="h-model">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="h-model">Seberapa tepat model</h2>
+        <p id="model-scope">Dihitung pada periode uji, yaitu hari yang tidak pernah dilihat model saat dilatih.</p>
+      </div>
+      <div class="stack">
+        <div class="kpis" id="kpis"></div>
+        <div class="grid2">
+          <div class="panel pad" id="cm"></div>
+          <div class="panel pad">
+            <p class="ctitle">Sebaran probabilitas menurut status aktual</p>
+            <p class="cfind">Makin terpisah dua kelompok ini, makin mudah model membedakan hari Aman dan Bahaya.</p>
+            <div class="chart" id="hist2"></div>
+          </div>
+        </div>
+        <div class="panel pad">
+          <p class="ctitle">Ketepatan per bulan pada periode uji</p>
+          <p class="cfind" id="mm-find"></p>
+          <div class="chart" id="monthmodel"></div>
+        </div>
+        <div class="panel tscroll" id="permodel"></div>
+        <div class="grid2">
+          <div class="panel pad">
+            <p class="ctitle">Dibandingkan model lain (MCC, data uji)</p>
+            <p class="cfind">Angka dari notebook tahap 11. Persistensi berarti menebak status hari ini sama dengan kemarin.</p>
+            <div class="chart" id="compare"></div>
+          </div>
+          <div class="panel pad" id="impbox">
+            <p class="ctitle">Fitur yang paling berpengaruh (model A)</p>
+            <p class="cfind">Penurunan ROC-AUC saat satu fitur diacak. Dari notebook tahap 14.</p>
+            <div class="chart" id="imp"></div>
+          </div>
+        </div>
+        <div class="panel tscroll" id="boot"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="data" aria-labelledby="h-data">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="h-data">Data harian</h2>
+        <p>Saring lalu unduh sebagai CSV. Satu baris adalah satu wilayah pada satu tanggal.</p>
+      </div>
+      <div class="panel pad">
+        <div class="filters">
+          <div class="field"><label for="f-city">Wilayah</label><select id="f-city"></select></div>
+          <div class="field"><label for="f-from">Dari tanggal</label><input type="date" id="f-from"></div>
+          <div class="field"><label for="f-to">Sampai tanggal</label><input type="date" id="f-to"></div>
+          <div class="field"><label for="f-st">Status aktual</label><select id="f-st"><option value="all">Semua</option><option value="1">Bahaya</option><option value="0">Aman</option></select></div>
+          <div class="field"><label for="f-out">Hasil model</label><select id="f-out"><option value="all">Semua</option><option value="miss">Terlewat</option><option value="fa">Alarm palsu</option><option value="ok">Tepat</option></select></div>
+          <button type="button" class="btn" id="dl">Unduh CSV</button>
+        </div>
+        <div class="tscroll" id="dtable"></div>
+        <div class="pager"><button type="button" class="btn ghost" id="pg-prev">Halaman sebelumnya</button><span id="pg-info" class="small muted" aria-live="polite"></span><button type="button" class="btn ghost" id="pg-next">Halaman berikutnya</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap cols">
+    <div>
+      <h2>Tentang data ini</h2>
+      <p>Status Bahaya berarti PM2.5 harian di atas 55 µg/m³, baku mutu harian PP No. 22 Tahun 2021. Nilai PM2.5 acuan berasal dari model CAMS Global Near-Real-Time (Copernicus), bukan dari stasiun pengukuran. Grid CAMS sekitar 40 km, sehingga Jakarta Barat, Pusat, dan Utara mendapat nilai yang sama.</p>
+      <p style="margin-top:10px">Prediksi berasal dari model SVM kernel RBF di notebook <em>klasifikasi_pm25_svm_jabodetabek.ipynb</em>. Model menilai status hari yang sama dari data satelit dan cuaca hari itu (model B juga memakai PM2.5 hari-hari sebelumnya). Ini bukan prakiraan hari esok dan bukan pantauan waktu nyata.</p>
+    </div>
+    <div>
+      <h2>Sumber</h2>
+      <ul>
+        <li>PM2.5: CAMS Global Near-Real-Time</li>
+        <li>Gas dan aerosol: Sentinel-5P, MODIS MAIAC</li>
+        <li>Cuaca: ERA5-Land, ERA5</li>
+        <li>Titik api: NASA FIRMS</li>
+        <li>Diolah melalui Google Earth Engine</li>
+      </ul>
+      <p style="margin-top:10px" id="built" class="small"></p>
+    </div>
+  </div>
+</footer>
+<div id="tip" role="tooltip" aria-hidden="true"></div>
+
+<script src="data/data.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
