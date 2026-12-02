@@ -1,0 +1,4 @@
+,Hiperparameter terbaik,ROC-AUC validasi,Ambang keputusan
+SVM-RBF,"C=100, gamma=0.001",0.88,-0.625
+Random Forest,"max_depth=None, min_samples_leaf=1",0.881,0.815
+Regresi logistik,C=100,0.874,-0.929

@@ -1,0 +1,3 @@
+,Accuracy,Precision,Recall,F1,F1 makro,Balanced Acc,MCC,ROC-AUC,PR-AUC,Fitur dibuang
+"SVM-RBF, 31 fitur (final)",0.861,0.936,0.856,0.894,0.845,0.864,0.698,0.931,0.964,–
+"SVM-RBF, 19 fitur terpilih",0.867,0.904,0.901,0.903,0.845,0.846,0.691,0.928,0.963,"WindDir_sin, Fire_count, Fire_count_regional, CO_Mean, DrySpell, RH_pct_lag1, Precip_3d, CO_Mean_lag1, O3_Mean, Temp_C_lag1, HCHO_Mean, AOD_missing"

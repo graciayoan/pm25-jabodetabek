@@ -19,7 +19,7 @@
     ok('catatan periode latih tampil untuk tanggal latih',$('#note-train').classList.contains('show'));
     di.value='2026-03-27';di.dispatchEvent(new Event('change'));await wait(20);
     ok('catatan periode latih hilang untuk tanggal uji',!$('#note-train').classList.contains('show'));
-    const regions=$$('.region');ok('peta punya 13 wilayah',regions.length===13,String(regions.length));
+    const regions=$$('.region');ok('peta punya 11 unit',regions.length===11,String(regions.length));
     const before=$('#citysel').value;
     const target=regions.find(r=>r.dataset.c!==before);target.dispatchEvent(new MouseEvent('click',{bubbles:true}));await wait(20);
     ok('klik peta memilih wilayah',$('#citysel').value===target.dataset.c);
@@ -29,11 +29,11 @@
     $('#mvP').click();await wait(20);
     ok('peta beralih ke probabilitas',$('#map-legend').textContent.includes('Probabilitas'));
     $('#mvA').click();await wait(20);
-    const mccB=$('#kpis').textContent;
-    $('#mA').click();await wait(30);
-    ok('ganti model mengubah angka kinerja',$('#kpis').textContent!==mccB);
-    ok('ganti model mengubah judul kolom peringkat',$('#rank thead').textContent.includes('model A'));
-    $('#mB').click();await wait(30);
+    ok('KPI sama dengan Tabel 4.5 (MCC 0,698, ROC-AUC 0,931)',$('#kpis').textContent.includes('0,698')&&$('#kpis').textContent.includes('0,931'),$('#kpis').textContent.slice(0,200));
+    ok('recall dan precision sama dengan Tabel 4.5',$('#kpis').textContent.includes('85,6%')&&$('#kpis').textContent.includes('93,6%'));
+    ok('tidak ada pilihan model B',!$('#mB'));
+    {const pm=[...$$('#permodel tbody tr')].map(tr=>tr.textContent);ok('MCC Jakarta Selatan sama dengan Tabel 4.12',pm.some(t=>t.includes('Jakarta Selatan')&&t.includes('0,788')),pm[0]);}
+    ok('tabel musim tampil',$$('#season tbody tr').length===6);
     const firstBefore=$('#rank tbody tr .cityb').textContent;
     $('#rank th button[data-k="name"]').click();await wait(20);
     const names=$$('#rank tbody .cityb').map(b=>b.textContent);
@@ -60,9 +60,9 @@
     const dprev=$('#date').value;cv.dispatchEvent(new MouseEvent('click',{clientX:r.left+r.width*.5,clientY:r.top+40,bubbles:true}));await wait(30);
     ok('klik kalender harian mengubah tanggal',$('#date').value!==dprev,dprev+' -> '+$('#date').value);
     $('#dvP').click();await wait(30);ok('kalender harian beralih ke probabilitas',$('#dvP').checked);
-    ok('heatmap bulanan 13 baris',$$('#heat tbody tr').length===13);
-    ok('ringkasan wilayah 13 baris',$$('#regionsum tbody tr').length===13);
-    ok('tabel per wilayah model 13 baris',$$('#permodel tbody tr').length===13);
+    ok('heatmap bulanan 11 baris',$$('#heat tbody tr').length===11);
+    ok('ringkasan wilayah 11 baris',$$('#regionsum tbody tr').length===11);
+    ok('tabel per wilayah model 11 baris',$$('#permodel tbody tr').length===11);
     ok('grafik angin, hujan, lapisan batas ada',$$('#bins svg').length===3);
     const info=$('#pg-info').textContent;$('#pg-next').click();await wait(20);
     ok('halaman berikutnya',$('#pg-info').textContent!==info,info+' -> '+$('#pg-info').textContent);

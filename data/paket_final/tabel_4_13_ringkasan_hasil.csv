@@ -1,0 +1,11 @@
+Aspek,Hasil
+Data,"11 unit, 1121 hari, 12,331 unit-hari; latih 8,327, uji 4,004 (68.6% Bahaya)"
+Model terbaik (Skenario A),"SVM-RBF (C=100, gamma=0.001): MCC 0.698, ROC-AUC 0.931, Recall 0.856, Precision 0.936"
+Pembanding,Random Forest MCC 0.451; regresi logistik MCC 0.690; selalu Bahaya MCC 0
+Signifikansi,Selisih MCC SVM − RF 0.248 [0.211; 0.280] → nyata: Ya; SVM − LR 0.008 [-0.008; 0.025] → nyata: Tidak
+Batas atas (pakai PM2.5 kemarin),Persistensi MCC 0.763; Skenario B MCC 0.827
+Sensitivitas ambang,"35 µg/m³: SVM 0.61, RF 0.61, LR 0.57 | 55 µg/m³: SVM 0.70, RF 0.45, LR 0.69 | 75 µg/m³: SVM 0.56, RF 0.42, LR 0.51"
+Fitur terpenting,"WindSpeed_ms, BLH_max_m, Pressure_hPa, u_Wind_ms, BLH_mean_m"
+Seleksi fitur,31 → 19 fitur: MCC 0.698 → 0.691
+Musim (SVM),"Hujan: MCC 0.648, ROC-AUC 0.902 | Kemarau: MCC 0.204, ROC-AUC 0.769"
+Per wilayah (SVM),MCC tertinggi Jakarta Selatan (0.79); terendah Bekasi (0.40); recall terendah Bekasi (0.59)

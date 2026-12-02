@@ -7,17 +7,17 @@ Folder ini berisi dua cara menampilkan model:
 | | Situs web (`web/`) | Aplikasi Streamlit (`app.py`) |
 | --- | --- | --- |
 | Bentuk | Folder `web/site/` (HTML, CSS, JavaScript), tanpa server | Aplikasi Python yang berjalan di server |
-| Model | Dijalankan sekali saat build, hasilnya disimpan di `web/site/data/data.js` | Dijalankan setiap kali data diunggah |
+| Model | SVM-RBF Skenario A final; prediksi diambil dari notebook final dan disimpan di `web/site/data/data.js` | Model versi pertama (13 wilayah), dijalankan setiap kali data diunggah |
 | Cocok untuk | Dibuka langsung, dibagikan, GitHub Pages atau Netlify | Mencoba CSV baru tanpa build ulang |
 
 ## Situs web (`web/`)
 
-Halaman bergaya situs pemantau kualitas udara: peta 13 wilayah, peringkat wilayah per hari, rincian satu
+Halaman bergaya situs pemantau kualitas udara: peta 11 unit wilayah (Jakarta Barat, Pusat, Utara digabung), peringkat wilayah per hari, rincian satu
 wilayah (cuaca, satelit, riwayat 60 hari, kalender bulanan), tren seluruh periode, ketepatan model, dan
 tabel data yang bisa disaring dan diunduh. Status memakai target Y penelitian: Bahaya bila PM2.5 > 55 µg/m³.
 
 **Membuka:** klik dua kali `web/site/index.html`. Tidak perlu internet atau server.
-Tautan bisa menunjuk tanggal dan wilayah tertentu, misalnya `index.html?tanggal=2026-03-27&wilayah=Bekasi&model=A`.
+Tautan bisa menunjuk tanggal dan wilayah tertentu, misalnya `index.html?tanggal=2026-03-27&wilayah=Bekasi`.
 
 **Isi folder `web/`:**
 
@@ -27,18 +27,18 @@ web/site/assets/style.css    tampilan                  (ditulis tangan)
 web/site/assets/app.js       peta, tabel, grafik       (ditulis tangan)
 web/site/assets/fonts.css    font Inter                (dibuat build_site.py)
 web/site/data/data.js        data dan prediksi model   (dibuat build_site.py)
-web/build_site.py            menjalankan model, menulis dua berkas di atas
+web/build_site.py            mengemas hasil notebook final, menulis dua berkas di atas
 web/fonts/                   sumber font dan lisensinya
 web/tests/                   uji klik dan uji ponsel
 ```
 
 Mengubah tampilan cukup di `style.css` atau `app.js`. Berkas yang dibuat build_site.py jangan diubah manual.
 
-**Membangun ulang data** (setelah model atau CSV berubah), dari folder `pm25_dashboard`:
+**Membangun ulang data** (setelah notebook final dijalankan ulang): salin isi `output_final/` ke `data/paket_final/`, lalu dari folder `pm25_dashboard`:
 
 ```bash
 pip install -r requirements.txt
-python web/build_site.py            # membaca models/ dan data/, menulis data.js dan fonts.css
+python web/build_site.py            # membaca data/ dan data/paket_final/, menulis data.js dan fonts.css
 ```
 
 **Uji** (butuh Google Chrome):
@@ -48,7 +48,7 @@ bash web/tests/run_tests.sh web/site /tmp/hasil_uji
 # macOS: CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" bash web/tests/run_tests.sh web/site /tmp/hasil_uji
 ```
 
-Skrip itu mengklik setiap kontrol (tanggal, model, peta, urutan tabel, kalender, saringan, unduh CSV, menu ponsel),
+Skrip itu mencocokkan angka kinerja dengan Tabel 4.5 dan 4.12, mengklik setiap kontrol (tanggal, peta, urutan tabel, kalender, saringan, unduh CSV, menu ponsel),
 memeriksa tidak ada galat JavaScript, tidak ada luapan horizontal di layar 390 px, dan target sentuh minimal 44 px,
 lalu menyimpan tangkapan layar desktop, tablet, dan ponsel.
 
@@ -98,7 +98,7 @@ git commit -m "Dasbor PM2.5 Jabodetabek"
 Alur sehari-hari setelah itu:
 
 ```bash
-python web/build_site.py        # hanya bila model atau data berubah
+python web/build_site.py        # hanya bila hasil notebook final berubah
 git add .
 git commit -m "Jelaskan perubahan"
 git push                        # situs terbit ulang otomatis dalam 1-2 menit
@@ -107,6 +107,8 @@ git push                        # situs terbit ulang otomatis dalam 1-2 menit
 Repo publik berarti data CSV, model `.joblib`, dan kode bisa dilihat siapa saja.
 
 ## Aplikasi Streamlit (`app.py`)
+
+> **Catatan:** aplikasi Streamlit ini masih memakai model versi pertama (13 wilayah, notebook `klasifikasi_pm25_svm_jabodetabek.ipynb`) dan disimpan sebagai arsip. Angka resmi penelitian ada di paket final dan di situs web. Untuk memprediksi data GEE baru dengan model final, pakai `prediksi_website.py` dari paket final.
 
 Aplikasi web (Streamlit) untuk memakai model SVM kernel RBF dari notebook `klasifikasi_pm25_svm_jabodetabek.ipynb`.
 Ia membaca berkas model hasil tahap 16 notebook, memprediksi status Bahaya (PM2.5 > 55 µg/m³) per kab/kota per hari,

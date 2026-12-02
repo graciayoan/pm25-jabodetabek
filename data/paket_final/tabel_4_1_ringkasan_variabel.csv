@@ -1,0 +1,17 @@
+,Keterangan,Satuan,Sumber,% kosong,Rata-rata,Min,Maks
+AOD_Mean,Kekeruhan atmosfer (AOD 550 nm),–,MODIS MAIAC,48.1,0.346,0,1.98
+NO2_Mean,Kolom troposfer NO₂,mol/m²,Sentinel-5P,40.4,8.87e-05,-7.54e-06,0.000781
+AER_AI_Mean,Indeks aerosol penyerap,–,Sentinel-5P,1.8,-0.604,-2.37,2.25
+CO_Mean,Kolom CO,mol/m²,Sentinel-5P,28.9,0.0347,0.016,0.0697
+SO2_Mean,Kolom SO₂,mol/m²,Sentinel-5P,44.8,6.89e-05,-0.000981,0.00193
+O3_Mean,Kolom O₃,mol/m²,Sentinel-5P,3.0,0.116,0.106,0.127
+HCHO_Mean,Kolom formaldehida,mol/m²,Sentinel-5P,31.9,0.000281,-0.000286,0.000939
+Temp_C,Suhu udara 2 m,°C,ERA5-Land,0.0,26.4,21.9,30.4
+RH_pct,Kelembapan relatif,%,ERA5-Land,0.0,81.1,52.5,95.7
+Precip_mm,Curah hujan harian,mm,ERA5-Land,0.0,6.05,-6.35e-06,106
+Pressure_hPa,Tekanan permukaan,hPa,ERA5-Land,0.0,998,959,1.01e+03
+WindSpeed_ms,Kecepatan angin 10 m,m/s,ERA5-Land,0.0,1.58,0.539,4.79
+BLH_mean_m,Tinggi lapisan batas rata-rata,m,ERA5,0.0,398,109,875
+BLH_max_m,Tinggi lapisan batas maksimum,m,ERA5,0.0,1.08e+03,259,2.64e+03
+Fire_count,Jumlah titik api di wilayah,piksel,NASA FIRMS,0.0,0.0652,0,15.4
+PM25_CAMS_ugm3,PM2.5 permukaan (target),µg/m³,CAMS NRT,0.2,65.3,7.03,157

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Status PM2.5 Jabodetabek: hasil model SVM per kabupaten/kota</title>
-<meta name="description" content="Status bahaya PM2.5 harian 13 kabupaten/kota Jabodetabek dan prediksi model SVM kernel RBF.">
+<meta name="description" content="Status bahaya PM2.5 harian 11 unit wilayah Jabodetabek dan prediksi model SVM kernel RBF berbasis data satelit dan cuaca.">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="assets/style.css">
 
@@ -26,7 +26,7 @@
   </div>
 </header>
 
-<div class="controls" role="region" aria-label="Pilihan tanggal dan model">
+<div class="controls" role="region" aria-label="Pilihan tanggal">
   <div class="wrap">
     <div class="cgroup">
       <span class="lbl" id="lbl-date">Tanggal</span>
@@ -36,13 +36,7 @@
         <button type="button" id="next" aria-label="Hari berikutnya"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
       </div>
     </div>
-    <div class="cgroup" role="radiogroup" aria-labelledby="lbl-model">
-      <span class="lbl" id="lbl-model">Model</span><span class="mob small" aria-hidden="true">Model</span>
-      <div class="seg">
-        <input type="radio" name="model" id="mB" value="B" checked><label for="mB">B<span class="long">: + PM2.5 kemarin</span></label>
-        <input type="radio" name="model" id="mA" value="A"><label for="mA">A<span class="long">: satelit + cuaca</span></label>
-      </div>
-    </div>
+    <p class="cgroup small" id="model-chip"><span class="lbl">Model</span><span>SVM-RBF Skenario A: satelit + cuaca</span></p>
     <p class="note-train" id="note-train">Tanggal ini termasuk periode latih model, jadi prediksinya lebih tepat daripada kenyataan. Penilaian model memakai 1 Juli 2025 dan sesudahnya.</p>
   </div>
 </div>
@@ -164,15 +158,16 @@
         <div class="grid2">
           <div class="panel pad">
             <p class="ctitle">Dibandingkan model lain (MCC, data uji)</p>
-            <p class="cfind">Angka dari notebook tahap 11. Persistensi berarti menebak status hari ini sama dengan kemarin.</p>
+            <p class="cfind">Tabel 4.5 dan 4.7 paket final. Persistensi berarti menebak status hari ini sama dengan kemarin.</p>
             <div class="chart" id="compare"></div>
           </div>
           <div class="panel pad" id="impbox">
-            <p class="ctitle">Fitur yang paling berpengaruh (model A)</p>
-            <p class="cfind">Penurunan ROC-AUC saat satu fitur diacak. Dari notebook tahap 14.</p>
+            <p class="ctitle">Fitur yang paling berpengaruh</p>
+            <p class="cfind">Penurunan ROC-AUC saat satu fitur diacak (Gambar 4.8 paket final).</p>
             <div class="chart" id="imp"></div>
           </div>
         </div>
+        <div class="panel tscroll" id="season"></div>
         <div class="panel tscroll" id="boot"></div>
       </div>
     </div>
@@ -204,8 +199,8 @@
   <div class="wrap cols">
     <div>
       <h2>Tentang data ini</h2>
-      <p>Status Bahaya berarti PM2.5 harian di atas 55 µg/m³, baku mutu harian PP No. 22 Tahun 2021. Nilai PM2.5 acuan berasal dari model CAMS Global Near-Real-Time (Copernicus), bukan dari stasiun pengukuran. Grid CAMS sekitar 40 km, sehingga Jakarta Barat, Pusat, dan Utara mendapat nilai yang sama.</p>
-      <p style="margin-top:10px">Prediksi berasal dari model SVM kernel RBF di notebook <em>klasifikasi_pm25_svm_jabodetabek.ipynb</em>. Model menilai status hari yang sama dari data satelit dan cuaca hari itu (model B juga memakai PM2.5 hari-hari sebelumnya). Ini bukan prakiraan hari esok dan bukan pantauan waktu nyata.</p>
+      <p>Status Bahaya berarti PM2.5 harian di atas 55 µg/m³, baku mutu harian PP No. 22 Tahun 2021. Nilai PM2.5 acuan berasal dari model CAMS Global Near-Real-Time (Copernicus), bukan dari stasiun pengukuran. Grid CAMS sekitar 40 km, sehingga Jakarta Barat, Pusat, dan Utara selalu mendapat nilai yang sama; ketiganya digabung menjadi satu unit, jadi halaman ini memuat 11 unit wilayah. Kategori ISPU dihitung dari PM2.5 menurut Permen LHK P.14/2020.</p>
+      <p style="margin-top:10px">Prediksi berasal dari model SVM kernel RBF Skenario A di notebook <em>klasifikasi_pm25_svm_final.ipynb</em>. Model menilai status hari yang sama dari data satelit dan cuaca hari itu, tanpa memakai nilai PM2.5. Ini bukan prakiraan hari esok dan bukan pantauan waktu nyata.</p>
     </div>
     <div>
       <h2>Sumber</h2>

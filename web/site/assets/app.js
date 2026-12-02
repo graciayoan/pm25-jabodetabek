@@ -13,18 +13,21 @@ const DS=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'nume
 const DD=new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',timeZone:'UTC'});
 const DM=new Intl.DateTimeFormat('id-ID',{month:'short',year:'numeric',timeZone:'UTC'});
 const DMY=new Intl.DateTimeFormat('id-ID',{month:'long',year:'numeric',timeZone:'UTC'});
-const SHORT={'Jakarta Barat':'Jkt Barat','Jakarta Pusat':'Jkt Pusat','Jakarta Selatan':'Jkt Selatan','Jakarta Timur':'Jkt Timur','Jakarta Utara':'Jkt Utara','Tangerang Selatan':'Tangsel','Kota Tangerang':'Kota Tangerang'};
+const SHORT={'Jakarta Barat-Pusat-Utara':'Jkt Barat-Pusat-Utara','Jakarta Selatan':'Jkt Selatan','Jakarta Timur':'Jkt Timur','Tangerang Selatan':'Tangsel','Kota Tangerang':'Kota Tangerang'};
 
 let M,C,N,S,START,TEST;
-const st={i:0,model:'B',mapv:'aktual',dayv:'aktual',city:0,sort:{k:'pm',d:-1},calMonth:null,page:0};
+const st={i:0,mapv:'aktual',dayv:'aktual',city:0,sort:{k:'pm',d:-1},calMonth:null,page:0};
 
 const dateOf=i=>new Date(START+i*864e5);
 const iso=i=>dateOf(i).toISOString().slice(0,10);
 const idxOf=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-START)/864e5)};
-const thr=()=>st.model==='A'?M.thrA:M.thrB;
-const P=(c,i)=>{const a=(st.model==='A'?S.pa:S.pb)[c][i];return a==null?null:a/1000};
+const thr=()=>M.thr;
+const P=(c,i)=>{const a=S.pa[c][i];return a==null?null:a/10000};
+const MODEL='SVM-RBF Skenario A';
+const ISPU=v=>v==null?null:v<=50?'Baik':v<=100?'Sedang':v<=200?'Tidak Sehat':v<=300?'Sangat Tidak Sehat':'Berbahaya';
 const PM=(c,i)=>S.pm[c][i];
-const act=(c,i)=>{const v=S.pm[c][i];return v==null?null:(v>M.ugm3?1:0)};
+// status aktual dari Label_Aktual notebook (PM2.5 > 55 dari nilai penuh, bukan nilai yang dibulatkan untuk tampilan)
+const act=(c,i)=>S.lab[c][i];
 const prd=(c,i)=>{const p=P(c,i);return p==null?null:(p>=thr()?1:0)};
 const zone=p=>p==null?null:(p>=thr()?'Tinggi':p>=Math.min(.33,thr())?'Waspada':'Rendah');
 const outc=(a,p)=>a==null||p==null?null:(a===p?'ok':a===1?'miss':'fa');
@@ -70,14 +73,14 @@ const tipOf=lines=>esc('')+lines.join('<br>');
 /* =================== RENDER: HERO =================== */
 function renderMap(){
   const el=document.getElementById('map');
-  if(!D.geo){el.innerHTML='<div class="state"><strong>Peta tidak tersedia</strong>Berkas batas wilayah jabodetabek_13_kabkota.geojson tidak ada saat halaman dibangun. Letakkan berkas itu di folder data lalu jalankan ulang build_site.py.</div>';return}
+  if(!D.geo){el.innerHTML='<div class="state"><strong>Peta tidak tersedia</strong>Berkas batas wilayah jabodetabek_11_unit.geojson tidak ada saat halaman dibangun. Letakkan berkas itu di folder data/paket_final lalu jalankan ulang build_site.py.</div>';return}
   const g=D.geo,i=st.i;let s='';
   g.regions.forEach(r=>{
     const c=C.indexOf(r.name);if(c<0)return;
     const pm=PM(c,i),a=act(c,i),p=P(c,i),pr=prd(c,i);
     const fill=st.mapv==='aktual'?stColor(a):rampColor(p);
     const t=[`<b>${esc(r.name)}</b>`,`PM2.5: ${fx(pm)} µg/m³ (${a==null?'tidak ada data':WORD[a]})`,
-      `Probabilitas Bahaya model ${st.model}: ${p==null?'-':fx(p,2)}`, `Prediksi: ${pr==null?'-':WORD[pr]}${outc(a,pr)?', '+OUT[outc(a,pr)].toLowerCase():''}`];
+      `Probabilitas Bahaya: ${p==null?'-':fx(p,2)}`, `Prediksi: ${pr==null?'-':WORD[pr]}${outc(a,pr)?', '+OUT[outc(a,pr)].toLowerCase():''}`];
     const lbl=st.mapv==='aktual'?(pm==null?'-':fx(pm,0)+' '+ICON[a]):(p==null?'-':fx(p,2)+(pr?' ▲':''));
     s+=`<path class="region${c===st.city?' sel':''}" d="${r.d}" fill="${fill}" fill-rule="evenodd" tabindex="0" role="button" data-c="${c}" data-tip="${esc(t.join('<br>'))}" aria-label="${esc(r.name)}: PM2.5 ${fx(pm)} mikrogram per meter kubik, ${a==null?'tidak ada data':WORD[a]}. Buka rincian wilayah."></path>`;
   });
@@ -88,7 +91,7 @@ function renderMap(){
     s+=mode==='full'?`<text class="mlabel" style="font-size:${10.5*k}px;stroke-width:${3*k}px" x="${r.lx}" y="${r.ly-2*k}" text-anchor="middle">${esc(SHORT[r.name]||r.name)}<tspan class="v" style="font-size:${12*k}px" x="${r.lx}" dy="${13*k}">${lbl}</tspan></text>`
       :`<text class="mlabel" style="font-size:${12*k}px;stroke-width:${3*k}px" x="${r.lx}" y="${r.ly+4*k}" text-anchor="middle">${lbl}</text>`});
   el.dataset.mode=mode;
-  el.innerHTML=`<svg viewBox="-6 -6 ${g.w+12} ${g.h+12}" role="group" aria-label="Peta 13 kabupaten/kota Jabodetabek">${s}</svg>`;
+  el.innerHTML=`<svg viewBox="-6 -6 ${g.w+12} ${g.h+12}" role="group" aria-label="Peta ${C.length} unit wilayah Jabodetabek">${s}</svg>`;
   el.querySelectorAll('.region').forEach(p=>{
     const go=()=>{selectCity(+p.dataset.c);document.getElementById('wilayah').scrollIntoView()};
     p.addEventListener('click',go);
@@ -98,7 +101,7 @@ function renderMap(){
   const hintTxt=el.dataset.mode==='none'?'<span>Ketuk wilayah untuk melihat nilainya. Daftar lengkap ada di tabel Peringkat.</span>':el.dataset.mode==='value'?'<span>Arahkan atau ketuk wilayah untuk melihat namanya.</span>':'';
   lg.innerHTML=hintTxt+(st.mapv==='aktual'
     ?`<span class="sw"><i style="background:#B3261E"></i>▲ Bahaya, di atas 55 µg/m³</span><span class="sw"><i style="background:#007E5A"></i>● Aman, 55 µg/m³ atau kurang</span><span class="sw"><i style="background:#EEF1F3;border:1px solid #CBD3D8"></i>Tidak ada data</span>`
-    :`<span>Probabilitas Bahaya model ${st.model}</span><span class="sw">0 <span class="ramp" aria-hidden="true"><b style="left:${thr()*100}%"></b></span> 1</span><span>Garis hitam: ambang ${fx(thr(),2)}. ▲ diprediksi Bahaya.</span>`);
+    :`<span>Probabilitas Bahaya menurut model</span><span class="sw">0 <span class="ramp" aria-hidden="true"><b style="left:${thr()*100}%"></b></span> 1</span><span>Garis hitam: ambang ${fx(thr(),2)}. ▲ diprediksi Bahaya.</span>`);
 }
 
 function renderSummary(){
@@ -117,7 +120,7 @@ function renderSummary(){
     <div class="chart" id="strip"></div>
     <div><p class="small" style="font-weight:600">Jumlah wilayah Bahaya, 14 hari sampai tanggal ini</p><div class="chart" id="last14"></div></div>
     <div class="agree">
-      <div><b class="num">${nPred}</b><span>wilayah diprediksi Bahaya oleh model ${st.model}</span></div>
+      <div><b class="num">${nPred}</b><span>wilayah diprediksi Bahaya oleh model</span></div>
       <div><b class="num">${withP.length?nOk:'-'}<small style="font-size:16px;color:var(--ink2)">${withP.length?' / '+withP.length:''}</small></b><span>prediksi tepat</span></div>
       <div><b class="num">${withP.filter(r=>r.a===1&&r.pr===0).length}</b><span>hari Bahaya terlewat</span></div>
     </div>`;
@@ -149,7 +152,7 @@ function renderStrip(el,rows){
   ticks(max,4).forEach(t=>{s+=`<text x="${x(t)}" y="88" text-anchor="middle" class="tick">${fx(t,0)}</text>`});
   sorted.forEach(d=>{const cy=y0+(d.lane%3-1)*12;
     s+=`<circle cx="${x(d.pm)}" cy="${cy}" r="7" fill="${stColor(d.a)}" stroke="#fff" stroke-width="2" data-tip="${esc('<b>'+nm(d.c)+'</b><br>'+fx(d.pm)+' µg/m³, '+WORD[d.a])}"/>`});
-  el.innerHTML=`<svg width="${w}" height="${h}" role="img" aria-label="Sebaran PM2.5 13 wilayah terhadap batas 55. ${rows.filter(d=>d.a).length} wilayah di atas batas.">${s}</svg><p class="small muted">PM2.5 tiap wilayah (µg/m³). Kiri garis putus-putus: Aman. Kanan: Bahaya.</p>`;
+  el.innerHTML=`<svg width="${w}" height="${h}" role="img" aria-label="Sebaran PM2.5 ${rows.length} wilayah terhadap batas 55. ${rows.filter(d=>d.a).length} wilayah di atas batas.">${s}</svg><p class="small muted">PM2.5 tiap wilayah (µg/m³). Kiri garis putus-putus: Aman. Kanan: Bahaya.</p>`;
 }
 
 /* =================== RENDER: PERINGKAT =================== */
@@ -173,7 +176,7 @@ function renderRank(){
       <td>${r.o?`<span class="out ${r.o}">${OUT[r.o]}</span>`:'<span class="muted">-</span>'}</td>
       <td class="r num">${fx(r.ws)}</td><td class="r num">${fx(r.rain)}</td><td class="r num">${fx(r.blh,0)}</td></tr>`});
   el.innerHTML=`<table><caption class="sr-only">Peringkat wilayah pada ${DL.format(dateOf(i))}</caption><thead><tr>
-    <th>#</th>${H('name','Wilayah')}${H('pm','PM2.5 (µg/m³)')}${H('a','Status aktual')}${H('p','Probabilitas Bahaya, model '+st.model)}${H('o','Hasil model')}${H('ws','Angin (m/s)','r')}${H('rain','Hujan (mm)','r')}${H('blh','Lapisan batas (m)','r')}</tr></thead><tbody>${b}</tbody></table>`;
+    <th>#</th>${H('name','Wilayah')}${H('pm','PM2.5 (µg/m³)')}${H('a','Status aktual')}${H('p','Probabilitas Bahaya')}${H('o','Hasil model')}${H('ws','Angin (m/s)','r')}${H('rain','Hujan (mm)','r')}${H('blh','Lapisan batas (m)','r')}</tr></thead><tbody>${b}</tbody></table>`;
   el.querySelectorAll('th button').forEach(btn=>btn.addEventListener('click',()=>{const kk=btn.dataset.k;st.sort=st.sort.k===kk?{k:kk,d:-st.sort.d}:{k:kk,d:kk==='name'?1:-1};renderRank();el.querySelector(`th button[data-k="${kk}"]`).focus()}));
   el.querySelectorAll('.cityb').forEach(btn=>btn.addEventListener('click',()=>{selectCity(+btn.dataset.c);document.getElementById('wilayah').scrollIntoView();document.getElementById('citysel').focus({preventScroll:true})}));
 }
@@ -192,7 +195,8 @@ function renderCity(){
     <div><span class="pmbig num">${pm==null?'-':fx(pm)}</span> <span class="unit">µg/m³ PM2.5</span></div>
     <div class="word"><span aria-hidden="true">${a==null?'':ICON[a]+' '}</span>${a==null?'Tidak ada data':WORD[a]}</div>
     <p class="sub">${pm==null?'Nilai PM2.5 acuan tidak tersedia untuk hari ini.':a?`${fx(pm/M.ugm3,1)} kali baku mutu harian 55 µg/m³.`:`${fx(M.ugm3-pm)} µg/m³ di bawah baku mutu harian 55 µg/m³.`}</p>
-    <p class="model">Model ${st.model}: probabilitas Bahaya ${p==null?'tidak tersedia (hari pertama data)':`<b class="num">${fx(p,2)}</b>, zona ${zone(p)}, diprediksi ${WORD[pr]}`}${o?`. Hasil: ${OUT[o].toLowerCase()}.`:'.'}</p>
+    <p class="sub">${S.ispu[c][i]==null?'':`ISPU PM2.5 ${fx(S.ispu[c][i],0)}, kategori ${ISPU(S.ispu[c][i])}.`}</p>
+    <p class="model">Model: probabilitas Bahaya ${p==null?'tidak tersedia (hari pertama data)':`<b class="num">${fx(p,2)}</b>, zona ${zone(p)}, diprediksi ${WORD[pr]}`}${o?`. Hasil: ${OUT[o].toLowerCase()}.`:'.'}</p>
   </div>`;
   document.getElementById('citysel').addEventListener('change',e=>{selectCity(+e.target.value);document.getElementById('citysel').focus()});
 
@@ -228,20 +232,20 @@ function renderHist(c,i){
   const have=vals.filter(v=>v.pm!=null);
   const nb=have.filter(v=>v.a===1).length;
   document.getElementById('hist-title').textContent=`PM2.5 harian ${nm(c)}, ${n} hari sampai ${DS.format(dateOf(i))}`;
-  document.getElementById('hist-find').textContent=have.length?`${nb} dari ${have.length} hari berstatus Bahaya. Baris bawah menunjukkan probabilitas Bahaya menurut model ${st.model}.`:'Tidak ada nilai PM2.5 pada rentang ini.';
+  document.getElementById('hist-find').textContent=have.length?`${nb} dari ${have.length} hari berstatus Bahaya. Baris bawah menunjukkan probabilitas Bahaya menurut model.`:'Tidak ada nilai PM2.5 pada rentang ini.';
   const l=40,r=58,top=8,h1=170,gap=26,h2=22,H=top+h1+gap+h2+24;
   const max=niceMax(Math.max(80,...have.map(v=>v.pm))*1.05),bw=(w-l-r)/n,y=v=>top+h1-h1*v/max;
   let s='';
   ticks(max,4).forEach(t=>{s+=`<line x1="${l}" x2="${w-r}" y1="${y(t)}" y2="${y(t)}" stroke="#E7EBED"/><text x="${l-6}" y="${y(t)+4}" text-anchor="end" class="tick">${fx(t,0)}</text>`});
   vals.forEach((v,k)=>{const x=l+k*bw,g=Math.max(1,bw*.18);
-    const tp=esc(`<b>${DL.format(dateOf(v.j))}</b><br>PM2.5 ${fx(v.pm)} µg/m³${v.a==null?'':', '+WORD[v.a]}<br>Probabilitas model ${st.model}: ${v.p==null?'-':fx(v.p,2)}`);
+    const tp=esc(`<b>${DL.format(dateOf(v.j))}</b><br>PM2.5 ${fx(v.pm)} µg/m³${v.a==null?'':', '+WORD[v.a]}<br>Probabilitas model: ${v.p==null?'-':fx(v.p,2)}`);
     if(v.pm!=null){const yy=y(v.pm);s+=`<rect x="${x+g/2}" y="${yy}" width="${bw-g}" height="${top+h1-yy}" rx="${Math.min(2,bw/4)}" fill="${stColor(v.a)}" data-tip="${tp}" data-j="${v.j}"/>`}
     else s+=`<rect x="${x+g/2}" y="${top+h1-6}" width="${bw-g}" height="6" fill="#EEF1F3" data-tip="${tp}" data-j="${v.j}"/>`;
     s+=`<rect x="${x+g/2}" y="${top+h1+gap}" width="${bw-g}" height="${h2}" fill="${rampColor(v.p)}" data-tip="${tp}" data-j="${v.j}"/>`;
     if(v.j===i)s+=`<rect x="${x}" y="${top-4}" width="${bw}" height="${h1+gap+h2+8}" fill="none" stroke="#14222B" stroke-width="1.5"/>`;
   });
   s+=`<line x1="${l}" x2="${w-r}" y1="${y(M.ugm3)}" y2="${y(M.ugm3)}" stroke="#14222B" stroke-width="2" stroke-dasharray="5 4"/><text x="${w-r+6}" y="${y(M.ugm3)+4}" class="tick" style="fill:#14222B">55 µg/m³</text>`;
-  s+=`<text x="${w-r+6}" y="${top+h1+gap+15}" class="tick">model ${st.model}</text>`;
+  s+=`<text x="${w-r+6}" y="${top+h1+gap+15}" class="tick">model</text>`;
   const step=Math.ceil(n/(w<500?4:7));
   vals.forEach((v,k)=>{if((n-1-k)%step===0)s+=`<text x="${l+k*bw+bw/2}" y="${H-4}" text-anchor="middle" class="tick">${DD.format(dateOf(v.j))}</text>`});
   el.innerHTML=`<svg width="${w}" height="${H}" role="img" aria-label="Grafik batang PM2.5 harian ${esc(nm(c))}, ${nb} hari Bahaya dari ${have.length}.">${s}</svg>`;
@@ -292,18 +296,18 @@ function renderHeat(){
   const lab=['kurang dari 20%','20-39%','40-59%','60-79%','80-94%','95% atau lebih'];
   el.innerHTML=`<table class="hm"><caption class="sr-only">Persentase hari Bahaya per wilayah per bulan</caption><thead>${head}</thead><tbody>${body}</tbody></table>
     <div class="legend" style="padding:10px 0 0">${STEPS.map((s,k)=>`<span class="sw"><i style="background:${s[1]};border:1px solid #DEE4E7"></i>${lab[k]}</span>`).join('')}</div>`;
-  // temuan: bulan terparah dan teringan (rata-rata 13 wilayah)
+  // temuan: bulan terparah dan teringan (rata-rata semua wilayah)
   const avg=ms.map((_,k)=>{const v=order.map(c=>grid[c][k]).filter(x=>x!=null);return v.reduce((a,b)=>a+b,0)/v.length});
   const kmax=avg.indexOf(Math.max(...avg)),kmin=avg.indexOf(Math.min(...avg));
   const lbl=k=>DMY.format(new Date(Date.UTC(ms[k].y,ms[k].m,1)));
-  document.getElementById('hm-find').textContent=`${nm(order[0])} paling sering Bahaya (${pct(tot[order[0]])} hari), ${nm(order[order.length-1])} paling jarang (${pct(tot[order[order.length-1]])}). Bulan terparah rata-rata 13 wilayah: ${lbl(kmax)} (${pct(avg[kmax])}); teringan: ${lbl(kmin)} (${pct(avg[kmin])}). Angka di sel adalah persen.`;
+  document.getElementById('hm-find').textContent=`${nm(order[0])} paling sering Bahaya (${pct(tot[order[0]])} hari), ${nm(order[order.length-1])} paling jarang (${pct(tot[order[order.length-1]])}). Bulan terparah rata-rata ${C.length} wilayah: ${lbl(kmax)} (${pct(avg[kmax])}); teringan: ${lbl(kmin)} (${pct(avg[kmin])}). Angka di sel adalah persen.`;
 }
 
 function renderDaily(){
   const el=document.getElementById('daily'),w=W(el),rowH=18,l=w<600?92:132,top=20,h=top+rowH*C.length+26;
   const tot=C.map((_,c)=>{let n=0,b=0;for(let i=0;i<N;i++){const a=act(c,i);if(a!=null){n++;b+=a}}return b/n});
   const order=C.map((_,c)=>c).sort((a,b)=>tot[b]-tot[a]);
-  el.innerHTML=`<div style="position:relative"><canvas id="dcv" height="${h}" aria-label="Kalender harian status PM2.5 13 wilayah. Gunakan pilihan tanggal dan wilayah di atas untuk membaca nilai satu hari." role="img"></canvas></div>`;
+  el.innerHTML=`<div style="position:relative"><canvas id="dcv" height="${h}" aria-label="Kalender harian status PM2.5 ${C.length} wilayah. Gunakan pilihan tanggal dan wilayah di atas untuk membaca nilai satu hari." role="img"></canvas></div>`;
   const cv=el.querySelector('canvas'),dpr=window.devicePixelRatio||1;cv.width=w*dpr;cv.height=h*dpr;cv.style.height=h+'px';
   const g=cv.getContext('2d');g.scale(dpr,dpr);g.font='12px Inter, system-ui, sans-serif';
   const cw=(w-l-8)/N;
@@ -319,7 +323,7 @@ function renderDaily(){
   const pick=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const i=Math.floor((x-l)/cw),row=Math.floor((y-top)/rowH);
     if(i<0||i>=N||row<0||row>=C.length)return null;return{i,c:order[row]}};
   cv.onmousemove=e=>{const p=pick(e);if(!p){hideTip();return}const pm=PM(p.c,p.i),a=act(p.c,p.i),pp=P(p.c,p.i);
-    showTip(`<b>${esc(nm(p.c))}</b><br>${DL.format(dateOf(p.i))}<br>PM2.5 ${fx(pm)} µg/m³${a==null?'':', '+WORD[a]}<br>Probabilitas model ${st.model}: ${pp==null?'-':fx(pp,2)}`,e.clientX,e.clientY)};
+    showTip(`<b>${esc(nm(p.c))}</b><br>${DL.format(dateOf(p.i))}<br>PM2.5 ${fx(pm)} µg/m³${a==null?'':', '+WORD[a]}<br>Probabilitas model: ${pp==null?'-':fx(pp,2)}`,e.clientX,e.clientY)};
   cv.onmouseleave=hideTip;
   cv.onclick=e=>{const p=pick(e);if(p){st.city=p.c;setDate(p.i)}};
 }
@@ -338,7 +342,7 @@ function renderMonthly(){
   pts.forEach((p,k)=>{s+=`<circle cx="${x(k)}" cy="${y(p.mean)}" r="3" fill="${p.mean>M.ugm3?'#B3261E':'#007E5A'}"/>`;
     s+=`<rect x="${x(k)-(w-l-r)/pts.length/2}" y="${top}" width="${(w-l-r)/pts.length}" height="${h1}" fill="transparent" data-tip="${esc('<b>'+DMY.format(new Date(Date.UTC(p.mo.y,p.mo.m,1)))+'</b><br>Rata-rata '+fx(p.mean)+' µg/m³<br>Wilayah terendah '+fx(p.lo)+', tertinggi '+fx(p.hi))}"/>`;
     if(p.mo.m===0||k===0)s+=`<text x="${x(k)}" y="${H-6}" text-anchor="middle" class="tick">${DM.format(new Date(Date.UTC(p.mo.y,p.mo.m,1)))}</text>`});
-  el.innerHTML=`<svg width="${w}" height="${H}" role="img" aria-label="Garis rata-rata PM2.5 bulanan dengan rentang antarwilayah">${s}</svg><p class="small muted">Garis: rata-rata 13 wilayah. Pita abu-abu: rentang rata-rata bulanan wilayah terendah sampai tertinggi.</p>`;
+  el.innerHTML=`<svg width="${w}" height="${H}" role="img" aria-label="Garis rata-rata PM2.5 bulanan dengan rentang antarwilayah">${s}</svg><p class="small muted">Garis: rata-rata ${C.length} wilayah. Pita abu-abu: rentang rata-rata bulanan wilayah terendah sampai tertinggi.</p>`;
   const over=pts.filter(p=>p.mean>M.ugm3).length;
   document.getElementById('month-find').textContent=`${over} dari ${pts.length} bulan punya rata-rata di atas 55 µg/m³. Puncaknya ${DMY.format(new Date(Date.UTC(pts.reduce((a,b)=>b.mean>a.mean?b:a).mo.y,pts.reduce((a,b)=>b.mean>a.mean?b:a).mo.m,1)))} (${fx(Math.max(...pts.map(p=>p.mean)))} µg/m³).`;
 }
@@ -391,17 +395,17 @@ function evalSet(filter){
 
 function renderModel(){
   const e=evalSet();
-  document.getElementById('model-scope').textContent=`Model ${st.model}, ambang probabilitas ${fx(thr(),2)}. Dihitung pada periode uji ${DS.format(dateOf(TEST))} sampai ${DS.format(dateOf(N-1))} (${fx(e.n,0)} wilayah-hari), yaitu hari yang tidak dilihat model saat dilatih.`;
+  document.getElementById('model-scope').textContent=`Model ${MODEL}, ambang probabilitas ${fx(thr(),2)}. Dihitung pada periode uji ${DS.format(dateOf(TEST))} sampai ${DS.format(dateOf(N-1))} (${fx(e.n,0)} wilayah-hari), yaitu hari yang tidak dilihat model saat dilatih.`;
   document.getElementById('kpis').innerHTML=`<div><span>Hari Bahaya yang tertangkap (recall)</span><b class="num">${pct(e.rec,1)}</b><span>${fx(e.fn,0)} hari Bahaya terlewat dari ${fx(e.tp+e.fn,0)}.</span></div>
     <div><span>Peringatan yang benar (precision)</span><b class="num">${pct(e.prec,1)}</b><span>${fx(e.fp,0)} alarm palsu.</span></div>
     <div><span>MCC</span><b class="num">${fx(e.mcc,3)}</b><span>0 berarti menebak acak, 1 sempurna.</span></div>
     <div><span>ROC-AUC</span><b class="num">${fx(e.auc,3)}</b><span>Peluang hari Bahaya diberi skor lebih tinggi daripada hari Aman.</span></div>`;
   const P2=v=>pct(v,1);
-  document.getElementById('cm').innerHTML=`<p class="ctitle">Matriks kebingungan</p><p class="cfind">Baris: kenyataan. Kolom: tebakan model ${st.model}. Akurasi ${P2(e.acc)}, F1 ${fx(e.f1,3)}.</p>
-    <div class="tscroll"><table class="cm"><caption class="sr-only">Matriks kebingungan model ${st.model}</caption><thead><tr><th></th><th scope="col">Diprediksi Aman</th><th scope="col">Diprediksi Bahaya</th></tr></thead><tbody>
+  document.getElementById('cm').innerHTML=`<p class="ctitle">Matriks kebingungan</p><p class="cfind">Baris: kenyataan. Kolom: tebakan model. Akurasi ${P2(e.acc)}, F1 ${fx(e.f1,3)}.</p>
+    <div class="tscroll"><table class="cm"><caption class="sr-only">Matriks kebingungan model</caption><thead><tr><th></th><th scope="col">Diprediksi Aman</th><th scope="col">Diprediksi Bahaya</th></tr></thead><tbody>
     <tr><th scope="row">Aktual Aman</th><td class="ok"><b class="num">${fx(e.tn,0)}</b><span>tepat Aman</span></td><td class="bad"><b class="num">${fx(e.fp,0)}</b><span>alarm palsu</span></td></tr>
     <tr><th scope="row">Aktual Bahaya</th><td class="bad"><b class="num">${fx(e.fn,0)}</b><span>terlewat</span></td><td class="ok"><b class="num">${fx(e.tp,0)}</b><span>tertangkap</span></td></tr></tbody></table></div>`;
-  renderProbHist(e);renderMonthModel();renderPerModel();renderCompare();renderImp();renderBoot();
+  renderProbHist(e);renderMonthModel();renderPerModel();renderCompare();renderImp();renderBoot();renderSeason();
 }
 
 function renderProbHist(e){
@@ -445,7 +449,7 @@ function renderPerModel(){
     <td><div class="pmcell"><span class="v num">${pct(r.rec)}</span><span class="minibar" aria-hidden="true"><i style="width:${(r.rec||0)*100}%;background:#B3261E"></i></span></div></td>
     <td class="r num">${pct(r.prec)}</td><td class="r num">${fx(r.fn,0)}</td><td class="r num">${fx(r.fp,0)}</td><td class="r num">${fx(r.mcc,3)}</td><td class="r num">${fx(r.auc,3)}</td></tr>`});
   const el=document.getElementById('permodel');
-  el.innerHTML=`<table><caption style="padding:16px 12px 6px"><b style="color:var(--ink);font-size:16px">Ketepatan model ${st.model} per wilayah</b><br>Periode uji. Diurutkan dari MCC tertinggi; wilayah di bawah paling sulit ditebak.</caption>
+  el.innerHTML=`<table><caption style="padding:16px 12px 6px"><b style="color:var(--ink);font-size:16px">Ketepatan model per wilayah</b><br>Periode uji. Diurutkan dari MCC tertinggi; wilayah di bawah paling sulit ditebak.</caption>
     <thead><tr><th>Wilayah</th><th class="r">Hari uji</th><th class="r">Hari Bahaya</th><th>Bahaya tertangkap</th><th class="r">Precision</th><th class="r">Terlewat</th><th class="r">Alarm palsu</th><th class="r">MCC</th><th class="r">ROC-AUC</th></tr></thead><tbody>${t}</tbody></table>`;
   el.querySelectorAll('.cityb').forEach(b=>b.addEventListener('click',()=>{selectCity(+b.dataset.c);document.getElementById('wilayah').scrollIntoView()}));
 }
@@ -459,10 +463,10 @@ function hbars(el,items,{max=1,fmt=v=>fx(v,3),color=()=>'#9AA8B1',label='nilai'}
   el.innerHTML=`<svg width="${w}" height="${H}" role="img" aria-label="Diagram batang ${esc(label)}">${s}</svg>`;
 }
 function renderCompare(){
-  const t=D.research.models,ci=t.cols.indexOf('MCC'),ni=t.cols.indexOf('Model');
-  const items=t.rows.filter(r=>r[ci]!=null).map(r=>({n:r[ni],v:r[ci],hl:r[ni]==='SVM-RBF '+st.model})).sort((a,b)=>b.v-a.v);
-  hbars(document.getElementById('compare'),items,{color:it=>it.hl?'#B3261E':it.n.startsWith('SVM')?'#7E8C95':'#B8C3CA',label:'MCC model pembanding'});
-  document.getElementById('compare').insertAdjacentHTML('beforeend','<p class="small muted">Regresi logistik tidak tampil karena MCC-nya tidak tercetak di output notebook. Merah: model yang sedang dipilih.</p>');
+  const t=D.research.models,ci=t.cols.indexOf('MCC'),ni=t.cols.indexOf('Model'),ri=t.cols.indexOf('Peran');
+  const items=t.rows.map(r=>({n:r[ni],v:r[ci],peran:r[ri],hl:r[ri]==='utama'})).sort((a,b)=>b.v-a.v);
+  hbars(document.getElementById('compare'),items,{color:it=>it.hl?'#B3261E':it.peran==='lag'?'#4A5862':'#B8C3CA',label:'MCC model pembanding'});
+  document.getElementById('compare').insertAdjacentHTML('beforeend','<div class="legend"><span class="sw"><i style="background:#B3261E"></i>Model utama (satelit + cuaca)</span><span class="sw"><i style="background:#B8C3CA"></i>Pembanding dasar</span><span class="sw"><i style="background:#4A5862"></i>Memakai PM2.5 kemarin (batas atas)</span></div><p class="small muted">Persistensi dan Skenario B butuh nilai PM2.5 kemarin, yang tidak tersedia di wilayah tanpa pemantauan. Keduanya dipakai sebagai batas atas, bukan pesaing langsung.</p>');
 }
 function renderImp(){
   const box=document.getElementById('impbox');
@@ -470,10 +474,16 @@ function renderImp(){
   const NAME={WindSpeed_ms:'Kecepatan angin',u_Wind_ms:'Angin timur-barat',v_Wind_ms:'Angin utara-selatan',Pressure_hPa:'Tekanan udara',BLH_max_m:'Lapisan batas maks.',BLH_mean_m:'Lapisan batas rata-rata',RH_pct_lag1:'Kelembapan kemarin',RH_pct:'Kelembapan',O3_Mean:'Ozon (O₃)',WindSpeed_ms_lag1:'Angin kemarin',Precip_mm:'Hujan',Precip_3d:'Hujan 3 hari',DryDay:'Hari kering',WindDir_cos:'Arah angin (cos)',WindDir_sin:'Arah angin (sin)',Temp_C_lag1:'Suhu kemarin',Temp_C:'Suhu',NO2_Mean:'NO₂',AOD_Mean:'AOD'};
   hbars(document.getElementById('imp'),D.imp.map(d=>({n:NAME[d.f]||d.f,v:d.v})),{max:Math.max(...D.imp.map(d=>d.v)),color:()=>'#4A5862',label:'kepentingan fitur'});
 }
+function cellOf(v){return v==null?'':typeof v==='number'?fx(v,3):esc(String(v).replace(/−/g,'minus'))}
 function renderBoot(){
   const t=D.research.boot;
-  document.getElementById('boot').innerHTML=`<table><caption style="padding:16px 12px 6px"><b style="color:var(--ink);font-size:16px">Apakah selisihnya nyata?</b><br>Bootstrap 1.000 kali per tanggal, dari notebook tahap 17 (11 unit, Jakarta Barat, Pusat, Utara digabung). Selisih nyata bila batas bawah dan atasnya bertanda sama.</caption>
-    <thead><tr>${t.cols.map((c,k)=>`<th class="${k?'r':''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r=>'<tr>'+r.map((v,k)=>`<td class="${k?'r num':''}">${k?fx(v,3):esc(String(v).replace('−','minus'))}</td>`).join('')+'</tr>').join('')}</tbody></table>`;
+  document.getElementById('boot').innerHTML=`<table><caption style="padding:16px 12px 6px"><b style="color:var(--ink);font-size:16px">Apakah selisihnya nyata?</b><br>Tabel 4.6 paket final: bootstrap blok per tanggal dengan selang kepercayaan 95%, dan uji McNemar. Selisih nyata bila batas bawah dan atasnya bertanda sama.</caption>
+    <thead><tr>${t.cols.map((c,k)=>`<th class="${k?'r':''}">${k?esc(c):'Ukuran'}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r=>'<tr>'+r.map((v,k)=>`<td class="${k?'r num':''}">${cellOf(v)}</td>`).join('')+'</tr>').join('')}</tbody></table>`;
+}
+function renderSeason(){
+  const t=D.research.season;
+  document.getElementById('season').innerHTML=`<table><caption style="padding:16px 12px 6px"><b style="color:var(--ink);font-size:16px">Ketepatan per musim</b><br>Tabel 4.10 paket final, periode uji. Di musim kemarau hampir semua hari Bahaya, sehingga MCC turun tajam walau recall tinggi.</caption>
+    <thead><tr>${t.cols.map((c,k)=>`<th class="${k>1?'r':''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r=>'<tr>'+r.map((v,k)=>`<td class="${k>1?'r num':''}">${k===2?fx(v,0):k===3?fx(v,1)+'%':cellOf(v)}</td>`).join('')+'</tr>').join('')}</tbody></table>`;
 }
 
 /* =================== RENDER: DATA =================== */
@@ -492,14 +502,14 @@ function renderData(){
   document.getElementById('pg-info').textContent=out.length?`Halaman ${st.page+1} dari ${pages}`:'';
   if(!out.length){el.innerHTML=`<div class="state"><strong>${bad?'Rentang tanggal terbalik':'Tidak ada baris untuk saringan ini'}</strong>${bad?'Tanggal "dari" harus sebelum tanggal "sampai".':'Lebarkan rentang tanggal, pilih semua wilayah, atau ubah saringan status.'}</div>`;return}
   const rows=out.slice(st.page*PAGE,(st.page+1)*PAGE).map(r=>{const p=P(r.c,r.i);return `<tr><td class="num">${iso(r.i)}</td><td>${esc(nm(r.c))}</td><td class="r num">${fx(PM(r.c,r.i))}</td>
-    <td>${r.a==null?'<span class="muted">-</span>':`<span class="badge b${r.a}"><span aria-hidden="true">${ICON[r.a]}</span>${WORD[r.a]}</span>`}</td><td class="r num">${p==null?'-':fx(p,3)}</td><td>${r.pr==null?'-':WORD[r.pr]}</td>
+    <td>${r.a==null?'<span class="muted">-</span>':`<span class="badge b${r.a}"><span aria-hidden="true">${ICON[r.a]}</span>${WORD[r.a]}</span>`}</td><td class="r num">${p==null?'-':fx(p,3)}</td><td class="r num nowrap">${S.ispu[r.c][r.i]==null?'-':fx(S.ispu[r.c][r.i],0)+' <span class="muted small">'+ISPU(S.ispu[r.c][r.i])+'</span>'}</td><td>${r.pr==null?'-':WORD[r.pr]}</td>
     <td>${r.o?`<span class="out ${r.o}">${OUT[r.o]}</span>`:'-'}</td><td class="r num">${fx(S.ws[r.c][r.i])}</td><td class="r num">${fx(S.rain[r.c][r.i])}</td><td class="r num">${fx(S.blh[r.c][r.i],0)}</td><td>${r.i<TEST?'latih':'uji'}</td></tr>`}).join('');
-  el.innerHTML=`<table><caption class="sr-only">Data harian</caption><thead><tr><th>Tanggal</th><th>Wilayah</th><th class="r">PM2.5 (µg/m³)</th><th>Status aktual</th><th class="r">Probabilitas, model ${st.model}</th><th>Prediksi</th><th>Hasil</th><th class="r">Angin (m/s)</th><th class="r">Hujan (mm)</th><th class="r">Lapisan batas (m)</th><th>Periode</th></tr></thead><tbody>${rows}</tbody></table>`;
+  el.innerHTML=`<table><caption class="sr-only">Data harian</caption><thead><tr><th>Tanggal</th><th>Wilayah</th><th class="r">PM2.5 (µg/m³)</th><th>Status aktual</th><th class="r">Probabilitas Bahaya</th><th class="r">ISPU PM2.5</th><th>Prediksi</th><th>Hasil</th><th class="r">Angin (m/s)</th><th class="r">Hujan (mm)</th><th class="r">Lapisan batas (m)</th><th>Periode</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function csvOf(){
-  const {out}=dataRows(),head=['tanggal','wilayah','pm25_ugm3','status_aktual','probabilitas_bahaya','model','ambang','prediksi','hasil','angin_ms','hujan_mm','lapisan_batas_m','periode'];
+  const {out}=dataRows(),head=['tanggal','wilayah','pm25_ugm3','ispu_pm25','kategori_ispu','status_aktual','probabilitas_bahaya','model','ambang','prediksi','hasil','angin_ms','hujan_mm','lapisan_batas_m','periode'];
   const q=v=>v==null?'':/[",\n]/.test(String(v))?'"'+String(v).replace(/"/g,'""')+'"':String(v);
-  return [head.join(',')].concat(out.map(r=>[iso(r.i),nm(r.c),PM(r.c,r.i),r.a==null?'':WORD[r.a],P(r.c,r.i),st.model,thr(),r.pr==null?'':WORD[r.pr],r.o?OUT[r.o]:'',S.ws[r.c][r.i],S.rain[r.c][r.i],S.blh[r.c][r.i],r.i<TEST?'latih':'uji'].map(q).join(','))).join('\n')}
+  return [head.join(',')].concat(out.map(r=>[iso(r.i),nm(r.c),PM(r.c,r.i),S.ispu[r.c][r.i],ISPU(S.ispu[r.c][r.i])||'',r.a==null?'':WORD[r.a],P(r.c,r.i),MODEL,thr(),r.pr==null?'':WORD[r.pr],r.o?OUT[r.o]:'',S.ws[r.c][r.i],S.rain[r.c][r.i],S.blh[r.c][r.i],r.i<TEST?'latih':'uji'].map(q).join(','))).join('\n')}
 
 /* =================== STATE =================== */
 function setDate(i,keepCal){
@@ -513,7 +523,7 @@ function syncControls(){
   document.getElementById('prev').disabled=st.i===0;document.getElementById('next').disabled=st.i===N-1;
   document.getElementById('note-train').classList.toggle('show',st.i<TEST);
 }
-function saveUrl(){try{const q=new URLSearchParams({tanggal:iso(st.i),wilayah:nm(st.city),model:st.model});if(st.mapv!=='aktual')q.set('peta','prediksi');
+function saveUrl(){try{const q=new URLSearchParams({tanggal:iso(st.i),wilayah:nm(st.city)});if(st.mapv!=='aktual')q.set('peta','prediksi');
   history.replaceState(null,'','?'+q.toString()+location.hash)}catch(e){/* file:// di beberapa peramban menolak replaceState */}}
 function renderDay(){saveUrl();renderMap();renderSummary();renderRank();renderCity();renderDaily()}
 function renderAll(){renderDay();renderHeat();renderMonthly();renderBins();renderRegionSum();renderModel();renderData()}
@@ -523,20 +533,18 @@ function init(){
   if(!D.meta||!D.s)throw new Error('isi data/data.js tidak lengkap');
   M=D.meta;C=M.cities;N=M.n;S=D.s;const [y,m,d]=M.start.split('-').map(Number);START=Date.UTC(y,m-1,d);TEST=M.test;
   document.getElementById('period').textContent=`Model SVM kernel RBF, ${DS.format(dateOf(0))} sampai ${DS.format(dateOf(N-1))}`;
-  document.getElementById('built').textContent=`Halaman dibangun ${M.built}. Ambang probabilitas: model A ${fx(M.thrA,2)}, model B ${fx(M.thrB,2)}.`;
+  document.getElementById('built').textContent=`Halaman dibangun ${M.built}. Ambang probabilitas Bahaya ${fx(M.thr,2)} (skor SVM minus 0,625 setelah kalibrasi Platt).`;
   let last=N-1;while(last>0&&C.every((_,c)=>PM(c,last)==null))last--;
   st.i=last;let best=0;C.forEach((_,c)=>{if((PM(c,last)??-1)>(PM(best,last)??-1))best=c});st.city=best;
-  // tautan langsung: ?tanggal=YYYY-MM-DD&wilayah=Nama&model=A|B&peta=prediksi
+  // tautan langsung: ?tanggal=YYYY-MM-DD&wilayah=Nama&peta=prediksi
   const q=new URLSearchParams(location.search);
   if(q.get('tanggal')){const j=idxOf(q.get('tanggal'));if(j>=0&&j<N)st.i=j}
   if(q.get('wilayah')&&C.includes(q.get('wilayah')))st.city=C.indexOf(q.get('wilayah'));
-  if(q.get('model')==='A'){st.model='A';document.getElementById('mA').checked=true}
   if(q.get('peta')==='prediksi'){st.mapv='prediksi';document.getElementById('mvP').checked=true}
   const di=document.getElementById('date');di.min=iso(0);di.max=iso(N-1);
   di.addEventListener('change',()=>{if(di.value){const j=idxOf(di.value);if(j>=0&&j<N)setDate(j)}});
   document.getElementById('prev').addEventListener('click',()=>setDate(st.i-1));
   document.getElementById('next').addEventListener('click',()=>setDate(st.i+1));
-  document.querySelectorAll('input[name=model]').forEach(r=>r.addEventListener('change',()=>{st.model=r.value;renderDay();renderModel();renderData()}));
   document.querySelectorAll('input[name=mapv]').forEach(r=>r.addEventListener('change',()=>{st.mapv=r.value;saveUrl();renderMap()}));
   document.querySelectorAll('input[name=dayv]').forEach(r=>r.addEventListener('change',()=>{st.dayv=r.value;renderDaily()}));
   document.querySelectorAll('.navlist a').forEach(a=>a.addEventListener('click',()=>{a.closest('details').open=false}));
@@ -546,7 +554,7 @@ function init(){
   document.getElementById('pg-prev').addEventListener('click',()=>{st.page--;renderData()});
   document.getElementById('pg-next').addEventListener('click',()=>{st.page++;renderData()});
   document.getElementById('dl').addEventListener('click',()=>{const b=new Blob(['﻿'+csvOf()],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');
-    a.href=u;a.download=`pm25_jabodetabek_model${st.model}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)});
+    a.href=u;a.download='pm25_jabodetabek_skenarioA.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)});
   syncControls();renderAll();
   let rt;let lastW=innerWidth;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(innerWidth!==lastW){lastW=innerWidth;renderAll()}},150)});
 }

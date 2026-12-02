@@ -1,0 +1,6 @@
+Kategori ISPU,Rentang PM2.5 (µg/m³),Kelas model,Jumlah,%
+Baik,"0–15,5",0 (Aman),166,1.3
+Sedang,"15,6–55,4",0 (Aman),4129,33.4
+Tidak Sehat,"55,5–150,4",1 (Bahaya),8056,65.2
+Sangat Tidak Sehat,"150,5–250,4",1 (Bahaya),2,0.0
+Berbahaya,"> 250,4",1 (Bahaya),0,0.0

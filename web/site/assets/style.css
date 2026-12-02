@@ -255,3 +255,5 @@ footer li{margin:4px 0}
   #rank .meter{min-width:0}
   .cm td b{font-size:20px}
 }
+#model-chip{margin:0}#model-chip>span:last-child{font-weight:600}
+#rank .cityb,#permodel .cityb,#regionsum .cityb{white-space:normal;max-width:18ch}

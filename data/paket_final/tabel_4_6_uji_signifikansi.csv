@@ -1,0 +1,13 @@
+,Nilai,Batas bawah 95%,Batas atas 95%,Nyata?
+SVM-RBF | MCC,0.697,0.648,0.741,
+SVM-RBF | ROC-AUC,0.93,0.912,0.946,
+Random Forest | MCC,0.449,0.41,0.488,
+Random Forest | ROC-AUC,0.928,0.909,0.946,
+Regresi logistik | MCC,0.689,0.64,0.734,
+Regresi logistik | ROC-AUC,0.92,0.901,0.937,
+Selisih MCC: SVM-RBF − Random Forest,0.248,0.211,0.28,Ya
+Selisih MCC: SVM-RBF − Regresi logistik,0.008,-0.008,0.025,Tidak
+Selisih ROC-AUC: SVM-RBF − Random Forest,0.003,-0.004,0.009,Tidak
+Selisih ROC-AUC: SVM-RBF − Regresi logistik,0.01,0.006,0.015,Ya
+McNemar: SVM-RBF vs Random Forest,"p = 5.79e-170 (hanya SVM-RBF benar: 1005, hanya Random Forest benar: 127)",,,Ya
+McNemar: SVM-RBF vs Regresi logistik,"p = 1.00e+00 (hanya SVM-RBF benar: 81, hanya Regresi logistik benar: 81)",,,Tidak
